@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MarketStall</title>
+<meta name="claude:search" content="A responsive marketplace front end where people list products with photos, search them, add to a cart and place a demo order. Warm green and orange market-stall design.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f8f3;--card:#fff;--ink:#17261c;--soft:#566258;--line:#d9ded2;--main:#146c43;--on:#fff;--pop:#f28c28;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1812;--card:#19251c;--ink:#edf3ea;--soft:#aab8ab;--line:#2f4034;--main:#6fd39c;--on:#06210f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1812;--card:#19251c;--ink:#edf3ea;--soft:#aab8ab;--line:#2f4034;--main:#6fd39c;--on:#06210f}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:1rem/1.55 Sora,system-ui,sans-serif}
+header,main{max-width:66rem;margin:auto;padding:1rem 1.25rem}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;border-bottom:5px solid var(--pop)}
+.logo{font-size:1.4rem;font-weight:800;color:var(--main);text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem}
+nav a{color:var(--ink);text-decoration:none;font-weight:600}
+nav a[aria-current]{color:var(--main);text-decoration:underline}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:1.5rem 0 .75rem}
+h2{margin:1rem 0}
+p{color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr));gap:1.25rem;margin-top:1.25rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{width:100%;height:11rem;object-fit:cover;display:grid;place-items:center;background:var(--line);font-size:3.5rem}
+.info{padding:1rem;flex:1;overflow-wrap:anywhere}
+.foot{padding:0 1rem 1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+button{font:inherit;font-weight:600;background:var(--main);color:var(--on);border:0;border-radius:8px;padding:.6rem 1rem;cursor:pointer}
+label{display:block;font-weight:600;margin-bottom:.8rem}
+.tags{display:flex;flex-wrap:wrap;gap:.5rem}
+.tags button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:99px}
+.tags button[aria-pressed="true"]{background:var(--main);color:var(--on)}
+.tag{display:inline-block;font-size:.8rem;font-weight:600;background:var(--pop);color:#17261c;border-radius:99px;padding:.1rem .6rem;margin-bottom:.4rem}
+input,textarea,select{display:block;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;margin-top:.25rem}
+.narrow{max-width:32rem}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a class="logo" href="#shop">MarketStall</a>
+<nav><a href="#shop">Shop</a><a href="#sell">Sell</a><a href="#cart">Cart (<span id="count">0</span>)</a></nav></header>
+<main>
+<section id="shop"><h1>Buy and sell from people near you</h1><p>Post what you have, or find what you need.</p>
+<label class="narrow" style="margin-top:1rem">Search products<input id="q" type="search"></label>
+<div id="tags" class="tags" role="group" aria-label="Categories"></div>
+<div id="list" class="grid"></div></section>
+<section id="sell" class="narrow"><h2>Sell a product</h2>
+<form id="form">
+<label>Product name<input name="name" required maxlength="60"></label>
+<label>Category<select name="tag" required><option value="">Choose one</option><option>Fashion</option><option>Electronics</option><option>Food</option><option>Home</option><option>Beauty</option><option>Other</option></select></label>
+<label>Price in GH₵<input name="price" type="number" min="0.01" step="0.01" required></label>
+<label>Your phone number<input name="phone" type="tel" required></label>
+<label>Description<textarea name="about" rows="3" maxlength="200"></textarea></label>
+<label>Photo<input name="photo" type="file" accept="image/*" required></label>
+<button>Post product</button>
+<p id="msg" role="status"></p>
+</form></section>
+<section id="cart"><h2>Your cart</h2><div id="items" class="grid"></div>
+<h2 id="total"></h2>
+<form id="order" class="narrow">
+<label>Your name<input required></label>
+<label>Delivery location<input required></label>
+<button>Place order</button>
+</form>
+<p id="done" role="status"></p></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const samples=[
+{id:'s1',tag:'Fashion',icon:'👟',name:'Canvas sneakers',price:150,about:'Size 42, new.'},
+{id:'s2',tag:'Fashion',icon:'👜',name:'Handmade bag',price:120,about:'Printed fabric with inner pocket.'},
+{id:'s3',tag:'Electronics',icon:'📱',name:'Used smartphone',price:900,about:'Good condition, with charger.'}];
+let posted=load('products'),cart=load('cart'),tag='All';
+const money=n=>'GH₵ '+Number(n).toFixed(2);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function card(p,label,action){
+  const c=el('article','card'),pic=el(p.img?'img':'div','pic',p.img?null:p.icon),i=el('div','info'),f=el('div','foot'),b=el('button','',label);
+  if(p.img){pic.src=p.img;pic.alt=p.name}
+  i.append(el('span','tag',p.tag||'Other'),el('h3','',p.name),el('p','',p.about));
+  if(p.phone)i.append(el('p','','Seller: '+p.phone));
+  b.onclick=action;f.append(el('strong','',money(p.price)),b);c.append(pic,i,f);return c;
+}
+function render(){
+  const q=$('#q').value.toLowerCase();
+  const found=[...posted,...samples].filter(p=>p.name.toLowerCase().includes(q)&&(tag==='All'||(p.tag||'Other')===tag));
+  $('#tags').replaceChildren(...['All','Fashion','Electronics','Food','Home','Beauty','Other'].map(t=>{const b=el('button','',t);b.setAttribute('aria-pressed',t===tag);b.onclick=()=>{tag=t;render()};return b}));
+  $('#list').replaceChildren(...found.map(p=>card(p,'Add to cart',()=>{cart.push(p);save('cart',cart);$('#done').textContent='';render()})));
+  if(!found.length)$('#list').append(el('p','','No products here yet.'));
+  $('#items').replaceChildren(...cart.map((p,n)=>card(p,'Remove',()=>{cart.splice(n,1);save('cart',cart);render()})));
+  $('#count').textContent=cart.length;
+  $('#total').textContent=cart.length?'Total: '+money(cart.reduce((s,p)=>s+p.price,0)):'Your cart is empty';
+  $('#order').hidden=!cart.length;
+}
+$('#order').onsubmit=e=>{e.preventDefault();cart=[];save('cart',cart);e.target.reset();render();$('#done').textContent='Demo order placed. Nothing was sent and no money was taken.'};
+$('#form').onsubmit=e=>{
+  e.preventDefault();
+  const f=e.target,d=Object.fromEntries(new FormData(f));delete d.photo;d.price=Number(d.price);d.id='p'+Date.now();
+  const url=URL.createObjectURL(f.photo.files[0]),img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,600/img.width);c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);d.img=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(url);
+    posted.unshift(d);const ok=save('products',posted);f.reset();render();$('#msg').textContent=ok?'':'Posted, but this browser could not save it for later.';if(ok)location.hash='shop'};
+  img.onerror=()=>$('#msg').textContent='That photo could not be read. Try a JPG or PNG.';
+  img.src=url;
+};
+$('#q').oninput=render;
+const show=()=>{const h=location.hash.slice(1),id=['sell','cart'].includes(h)?h:'shop';
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+addEventListener('hashchange',show);render();show();
+</script>
+</body>
+</html>
